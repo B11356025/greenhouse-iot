@@ -1,0 +1,374 @@
+[
+ {
+  "id": "f_gh",
+  "type": "tab",
+  "label": "溫網室監控",
+  "disabled": false,
+  "info": ""
+ },
+ {
+  "id": "brk",
+  "type": "mqtt-broker",
+  "name": "HiveMQ 公用 Broker",
+  "broker": "broker.hivemq.com",
+  "port": "1883",
+  "clientid": "",
+  "autoConnect": true,
+  "usetls": false,
+  "protocolVersion": "4",
+  "keepalive": "60",
+  "cleansession": true
+ },
+ {
+  "id": "ui_tab1",
+  "type": "ui_tab",
+  "name": "溫網室監控",
+  "icon": "dashboard",
+  "order": 1,
+  "disabled": false,
+  "hidden": false
+ },
+ {
+  "id": "ui_g1",
+  "type": "ui_group",
+  "name": "即時狀態",
+  "tab": "ui_tab1",
+  "order": 1,
+  "disp": true,
+  "width": "6",
+  "collapse": false
+ },
+ {
+  "id": "ui_g2",
+  "type": "ui_group",
+  "name": "歷史曲線與控制",
+  "tab": "ui_tab1",
+  "order": 2,
+  "disp": true,
+  "width": "8",
+  "collapse": false
+ },
+ {
+  "id": "in1",
+  "type": "mqtt in",
+  "z": "f_gh",
+  "name": "接收感測資料",
+  "topic": "npust115/gh7f3a/data",
+  "qos": "0",
+  "datatype": "json",
+  "broker": "brk",
+  "nl": false,
+  "rap": true,
+  "rh": 0,
+  "inputs": 0,
+  "x": 130,
+  "y": 160,
+  "wires": [
+   [
+    "split",
+    "csv",
+    "notify",
+    "dbg"
+   ]
+  ]
+ },
+ {
+  "id": "dbg",
+  "type": "debug",
+  "z": "f_gh",
+  "name": "原始資料",
+  "active": true,
+  "tosidebar": true,
+  "console": false,
+  "tostatus": false,
+  "complete": "payload",
+  "targetType": "msg",
+  "x": 360,
+  "y": 60,
+  "wires": []
+ },
+ {
+  "id": "split",
+  "type": "function",
+  "z": "f_gh",
+  "name": "拆成儀表數值",
+  "func": "const d = msg.payload;\nconst reasons = {HOT:'高溫',DRY_AIR:'空氣太乾',NORMAL:'恢復正常',MANUAL_ON:'手動開啟',MANUAL_OFF:'手動關閉',SENSOR_ERR:'感測器異常',BOOT:'開機'};\nconst modes = {AUTO:'自動',ON:'手動開',OFF:'手動關'};\nconst status = (d.mist ? '噴霧中' : '停止') + '｜模式：' + (modes[d.mode]||d.mode) + '｜原因：' + (reasons[d.reason]||d.reason);\nreturn [\n  d.temp === null ? null : {payload: d.temp, topic: '溫度 (°C)'},\n  d.hum === null ? null : {payload: d.hum, topic: '濕度 (%)'},\n  {payload: d.soil, topic: '土壤濕度 (%)'},\n  {payload: status}\n];",
+  "outputs": 4,
+  "x": 370,
+  "y": 160,
+  "wires": [
+   [
+    "g_t",
+    "chart"
+   ],
+   [
+    "g_h",
+    "chart"
+   ],
+   [
+    "g_s"
+   ],
+   [
+    "txt"
+   ]
+  ]
+ },
+ {
+  "id": "g_t",
+  "type": "ui_gauge",
+  "z": "f_gh",
+  "name": "",
+  "group": "ui_g1",
+  "order": 1,
+  "width": "3",
+  "height": "3",
+  "gtype": "gage",
+  "title": "溫度",
+  "label": "°C",
+  "format": "{{value | number:1}}",
+  "min": "0",
+  "max": "50",
+  "colors": [
+   "#2c7be5",
+   "#00b050",
+   "#e63946"
+  ],
+  "seg1": "28",
+  "seg2": "30",
+  "x": 630,
+  "y": 80,
+  "wires": []
+ },
+ {
+  "id": "g_h",
+  "type": "ui_gauge",
+  "z": "f_gh",
+  "name": "",
+  "group": "ui_g1",
+  "order": 2,
+  "width": "3",
+  "height": "3",
+  "gtype": "gage",
+  "title": "空氣濕度",
+  "label": "%",
+  "format": "{{value | number:0}}",
+  "min": "0",
+  "max": "100",
+  "colors": [
+   "#e63946",
+   "#00b050",
+   "#2c7be5"
+  ],
+  "seg1": "60",
+  "seg2": "70",
+  "x": 630,
+  "y": 120,
+  "wires": []
+ },
+ {
+  "id": "g_s",
+  "type": "ui_gauge",
+  "z": "f_gh",
+  "name": "",
+  "group": "ui_g1",
+  "order": 3,
+  "width": "3",
+  "height": "3",
+  "gtype": "gage",
+  "title": "土壤濕度",
+  "label": "%",
+  "format": "{{value}}",
+  "min": "0",
+  "max": "100",
+  "colors": [
+   "#e63946",
+   "#00b050",
+   "#2c7be5"
+  ],
+  "seg1": "30",
+  "seg2": "70",
+  "x": 630,
+  "y": 200,
+  "wires": []
+ },
+ {
+  "id": "txt",
+  "type": "ui_text",
+  "z": "f_gh",
+  "group": "ui_g1",
+  "order": 4,
+  "width": "6",
+  "height": "1",
+  "name": "",
+  "label": "霧化器",
+  "format": "{{msg.payload}}",
+  "layout": "row-spread",
+  "x": 620,
+  "y": 240,
+  "wires": []
+ },
+ {
+  "id": "chart",
+  "type": "ui_chart",
+  "z": "f_gh",
+  "name": "",
+  "group": "ui_g2",
+  "order": 1,
+  "width": "8",
+  "height": "5",
+  "label": "溫度與濕度（近 1 小時）",
+  "chartType": "line",
+  "legend": "true",
+  "xformat": "HH:mm",
+  "interpolate": "linear",
+  "nodata": "等待資料…",
+  "dot": false,
+  "ymin": "0",
+  "ymax": "100",
+  "removeOlder": "1",
+  "removeOlderPoints": "",
+  "removeOlderUnit": "3600",
+  "cutout": 0,
+  "useOneColor": false,
+  "useUTC": false,
+  "colors": [
+   "#e63946",
+   "#2c7be5",
+   "#00b050",
+   "#000000",
+   "#000000",
+   "#000000",
+   "#000000",
+   "#000000",
+   "#000000"
+  ],
+  "outputs": 1,
+  "useDifferentColor": false,
+  "x": 630,
+  "y": 160,
+  "wires": [
+   []
+  ]
+ },
+ {
+  "id": "csv",
+  "type": "function",
+  "z": "f_gh",
+  "name": "轉成 CSV 一行",
+  "func": "const d = msg.payload;\nconst now = new Date();\nconst ts = now.toLocaleString('sv-SE', {timeZone: 'Asia/Taipei'});\nmsg.payload = [ts, d.temp, d.hum, d.soil, d.soil_raw, d.mist ? 1 : 0, d.mode, d.reason, d.event].join(',');\nreturn msg;",
+  "outputs": 1,
+  "x": 370,
+  "y": 300,
+  "wires": [
+   [
+    "file"
+   ]
+  ]
+ },
+ {
+  "id": "file",
+  "type": "file",
+  "z": "f_gh",
+  "name": "寫入 greenhouse_log.csv",
+  "filename": "greenhouse_log.csv",
+  "filenameType": "str",
+  "appendNewline": true,
+  "createDir": false,
+  "overwriteFile": "false",
+  "encoding": "utf8",
+  "x": 630,
+  "y": 300,
+  "wires": [
+   []
+  ]
+ },
+ {
+  "id": "notify",
+  "type": "function",
+  "z": "f_gh",
+  "name": "事件轉通知文字",
+  "func": "const d = msg.payload;\nconst text = {MIST_ON:'霧化器已開啟（' + d.reason + '）', MIST_OFF:'霧化器已關閉（' + d.reason + '）', SOIL_DRY:'土壤濕度只剩 ' + d.soil + '%，請澆水！'};\nif (!d.event) return null;\nmsg.topic = '溫網室通知';\nmsg.payload = text[d.event] || d.event;\nreturn msg;",
+  "outputs": 1,
+  "x": 380,
+  "y": 360,
+  "wires": [
+   [
+    "toast"
+   ]
+  ]
+ },
+ {
+  "id": "toast",
+  "type": "ui_toast",
+  "z": "f_gh",
+  "position": "top right",
+  "displayTime": "5",
+  "highlight": "",
+  "sendall": true,
+  "outputs": 0,
+  "ok": "OK",
+  "cancel": "",
+  "raw": false,
+  "className": "",
+  "topic": "",
+  "name": "儀表板跳出通知",
+  "x": 640,
+  "y": 360,
+  "wires": []
+ },
+ {
+  "id": "mode",
+  "type": "ui_dropdown",
+  "z": "f_gh",
+  "name": "",
+  "label": "控制模式",
+  "tooltip": "",
+  "place": "選擇模式",
+  "group": "ui_g2",
+  "order": 2,
+  "width": "8",
+  "height": "1",
+  "passthru": false,
+  "multiple": false,
+  "options": [
+   {
+    "label": "自動",
+    "value": "AUTO",
+    "type": "str"
+   },
+   {
+    "label": "手動開啟噴霧",
+    "value": "ON",
+    "type": "str"
+   },
+   {
+    "label": "手動關閉噴霧",
+    "value": "OFF",
+    "type": "str"
+   }
+  ],
+  "payload": "",
+  "topic": "",
+  "topicType": "str",
+  "x": 130,
+  "y": 440,
+  "wires": [
+   [
+    "out1"
+   ]
+  ]
+ },
+ {
+  "id": "out1",
+  "type": "mqtt out",
+  "z": "f_gh",
+  "name": "送出控制指令",
+  "topic": "npust115/gh7f3a/cmd",
+  "qos": "0",
+  "retain": "false",
+  "broker": "brk",
+  "x": 370,
+  "y": 440,
+  "wires": []
+ }
+]
